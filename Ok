@@ -1,0 +1,62 @@
+cd /opt
+wget https://github.com/prometheus/prometheus/releases/download/v2.52.0/prometheus-2.52.0.linux-amd64.tar.gz
+
+sudo tar xvf prometheus-*.tar.gz
+sudo mv prometheus-*/ prometheus/
+🧩 Step 3: Create Prometheus user
+bash
+Copy code
+sudo useradd --no-create-home --shell /bin/false prometheus
+🧩 Step 4: Move binaries and set permissions
+bash
+Copy code
+sudo cp prometheus/prometheus /usr/local/bin/
+sudo cp prometheus/promtool /usr/local/bin/
+sudo mkdir /etc/prometheus
+sudo mkdir /var/lib/prometheus
+
+sudo cp -r prometheus/consoles /etc/prometheus
+sudo cp -r prometheus/console_libraries /etc/prometheus
+sudo cp prometheus/prometheus.yml /etc/prometheus/
+
+sudo chown -R prometheus:prometheus /etc/prometheus /var/lib/prometheus
+🧩 Step 5: Create systemd service
+Create a service file:
+
+bash
+Copy code
+sudo nano /etc/systemd/system/prometheus.service
+Paste:
+
+ini
+Copy code
+[Unit]
+Description=Prometheus
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=prometheus
+Group=prometheus
+Type=simple
+ExecStart=/usr/local/bin/prometheus \
+  --config.file=/etc/prometheus/prometheus.yml \
+  --storage.tsdb.path=/var/lib/prometheus/ \
+  --web.console.templates=/etc/prometheus/consoles \
+  --web.console.libraries=/etc/prometheus/console_libraries
+
+[Install]
+WantedBy=multi-user.target
+🧩 Step 6: Start Prometheus
+bash
+Copy code
+sudo systemctl daemon-reexec
+sudo systemctl daemon-reload
+sudo systemctl enable --now prometheus
+Check status:
+
+bash
+Copy code
+systemctl status prometheus
+Access:
+Visit: http://localhost:9090
